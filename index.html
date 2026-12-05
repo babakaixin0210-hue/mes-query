@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>VNH00设备及配件信息查询</title>
+<style>
+:root {
+  --bg: #f4f6f9; --card: #ffffff; --text: #17212b; --muted: #637083; --line: #dfe5ec;
+  --accent: #1b6ef3; --accent-soft: #e6efff; --ok: #12805c; --ok-soft: #e1f5ee; --warn: #b45309; --warn-soft: #fff1dc;
+  --bad: #b42318; --bad-soft: #fde8e6; --shadow: 0 1px 2px rgba(20, 30, 50, .06), 0 4px 14px rgba(20, 30, 50, .05);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11161c; --card: #1a212a; --text: #e8edf3; --muted: #94a1b2; --line: #2a3340;
+    --accent: #6ea4ff; --accent-soft: #1f2e4a; --ok: #4fd1a1; --ok-soft: #163a30; --warn: #f5b457; --warn-soft: #3d2c12;
+    --bad: #ff8a80; --bad-soft: #43201d; --shadow: none;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  padding: 0 16px calc(28px + env(safe-area-inset-bottom));
+}
+.wrap { max-width: 720px; margin: 0 auto; }
+[hidden] { display: none !important; }
+
+header { display: flex; align-items: center; gap: 10px; padding: calc(14px + env(safe-area-inset-top)) 0 8px; }
+header h1 { font-size: 19px; margin: 0; flex: 1; line-height: 1.3; word-break: break-word; }
+.back { border: 0; background: var(--card); color: var(--text); border-radius: 12px; width: 40px; height: 40px; font-size: 22px; box-shadow: var(--shadow); cursor: pointer; flex: none; }
+.lang { display: flex; background: var(--card); border-radius: 12px; padding: 3px; box-shadow: var(--shadow); flex: none; }
+.lang button { border: 0; background: transparent; color: var(--muted); border-radius: 9px; padding: 7px 11px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.lang button.on { background: var(--accent); color: #fff; }
+.stamp { font-size: 12px; color: var(--muted); margin: 0 2px 6px; }
+
+.home { display: grid; gap: 14px; margin-top: 10px; }
+.entry {
+  display: flex; align-items: center; gap: 16px; text-align: left; width: 100%; border: 0; cursor: pointer; color: var(--text);
+  background: var(--card); border-radius: 18px; padding: 22px 20px; box-shadow: var(--shadow); font: inherit;
+}
+.entry:active { transform: scale(.985); }
+.entry .ico { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; font-size: 28px; flex: none; }
+.entry.dev .ico { background: var(--accent-soft); }
+.entry.part .ico { background: var(--ok-soft); }
+.entry b { display: block; font-size: 20px; }
+.entry span { color: var(--muted); font-size: 14px; }
+.entry .go { margin-left: auto; color: var(--muted); font-size: 22px; }
+
+.overview { margin-top: 22px; background: var(--card); border-radius: 18px; padding: 18px 16px; box-shadow: var(--shadow); }
+.overview h2 { margin: 0 0 12px; font-size: 17px; }
+.total { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.total .n { font-size: 38px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent); }
+.total .l { font-size: 15px; font-weight: 600; }
+.subs { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.kinds { margin-top: 14px; border-top: 1px solid var(--line); }
+.kind { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.kind:last-child { border-bottom: 0; }
+.kind .nm { flex: 1; min-width: 0; word-break: break-word; }
+.kind .nm small { display: block; color: var(--muted); font-size: 13px; }
+.kind .q { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kind .q small { font-weight: 400; color: var(--muted); font-size: 12px; }
+.empty { text-align: center; color: var(--muted); padding: 36px 0; }
+
+.search { position: sticky; top: 0; z-index: 2; padding: 8px 0; background: var(--bg); }
+.search input {
+  width: 100%; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 14px; padding: 14px 16px; font: inherit; outline: none;
+}
+.search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.hint { font-size: 13px; color: var(--muted); margin: 4px 2px 8px; }
+.found { background: var(--ok-soft); color: var(--ok); border-radius: 10px; padding: 8px 12px; font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+
+.list { display: grid; gap: 10px; }
+.item { background: var(--card); border-radius: 14px; padding: 13px 14px; box-shadow: var(--shadow); }
+.item .top { display: flex; align-items: flex-start; gap: 10px; }
+.item h3 { margin: 0; font-size: 16px; line-height: 1.3; flex: 1; word-break: break-word; }
+.model { color: var(--muted); font-size: 14px; margin-top: 2px; word-break: break-word; }
+.pill { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 99px; background: var(--warn-soft); color: var(--warn); white-space: nowrap; font-weight: 600; }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.place { margin-top: 8px; font-size: 15px; font-weight: 600; word-break: break-all; }
+.place::before { content: "📍 "; font-weight: 400; }
+.codes { margin-top: 6px; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13px; color: var(--muted); }
+.codes span { color: var(--text); font-family: ui-monospace, "SF Mono", Consolas, monospace; word-break: break-all; }
+mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding: 0 1px; }
+
+.stock { text-align: right; flex: none; border-radius: 12px; padding: 6px 12px; background: var(--ok-soft); color: var(--ok); }
+.stock.few { background: var(--warn-soft); color: var(--warn); }
+.stock.none { background: var(--bad-soft); color: var(--bad); }
+.stock .q { font-size: 22px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stock .u { font-size: 12px; font-weight: 600; }
+.where { margin-top: 10px; display: grid; gap: 5px; }
+.where div { display: flex; align-items: baseline; gap: 8px; font-size: 15px; background: var(--bg); border-radius: 9px; padding: 7px 10px; }
+.where .loc { flex: 1; word-break: break-all; font-weight: 600; }
+.where .wh { font-size: 12px; color: var(--muted); }
+.where .qty { font-weight: 800; font-variant-numeric: tabular-nums; }
+.more { width: 100%; margin-top: 12px; border: 1px solid var(--line); background: var(--card); color: var(--accent); border-radius: 12px; padding: 12px; font: inherit; font-weight: 600; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <button class="back" id="back" hidden>‹</button>
+    <h1 id="title"></h1>
+    <div class="lang" id="lang"><button data-l="zh">中文</button><button data-l="vi">Tiếng Việt</button></div>
+  </header>
+  <div class="stamp" id="stamp"></div>
+
+  <main id="home" class="home">
+    <button class="entry dev" data-go="device"><div class="ico">🛠️</div><div><b data-i="devTitle"></b><span id="homeDev"></span></div><div class="go">›</div></button>
+    <button class="entry part" data-go="parts"><div class="ico">🔩</div><div><b data-i="partTitle"></b><span id="homePart"></span></div><div class="go">›</div></button>
+    <section class="overview">
+      <h2 data-i="ovTitle"></h2>
+      <div class="total"><span class="n" id="ovN">0</span><span class="l" data-i="ovTotal"></span></div>
+      <div class="subs" id="ovSubs"></div>
+      <div class="kinds" id="ovKinds"></div>
+    </section>
+  </main>
+
+  <section id="device" hidden>
+    <div class="search"><input id="qDev" type="search" inputmode="search" autocomplete="off" enterkeyhint="search"></div>
+    <div class="hint" id="hDev"></div>
+    <div id="fDev"></div>
+    <div class="list" id="lDev"></div>
+    <button class="more" id="mDev" hidden></button>
+  </section>
+
+  <section id="parts" hidden>
+    <div class="search"><input id="qPart" type="search" inputmode="search" autocomplete="off" enterkeyhint="search"></div>
+    <div class="hint" id="hPart"></div>
+    <div class="list" id="lPart"></div>
+    <button class="more" id="mPart" hidden></button>
+  </section>
+</div>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  'use strict';
+  var DATA = window.QUERY || { at: '', devices: [], parts: [], places: {} };
+  var PAGE = 50;
+
+  // ---- text in both languages --------------------------------------------------------------
+  var TEXT = {
+    siteName: ['VNH00设备及配件信息查询', 'VNH00 Tra cứu thông tin thiết bị và phụ tùng'],
+    devTitle: ['设备查询', 'Tra cứu thiết bị'], partTitle: ['配件查询', 'Tra cứu phụ tùng'],
+    devPlace: ['按名称、型号、设备条码、资产编号查', 'Tìm theo tên, model, mã vạch, mã tài sản'],
+    partPlace: ['按名称、型号查', 'Tìm theo tên, model'],
+    devHint: ['输入几个字或数字就能查，例如型号的一部分、条码后几位', 'Nhập vài chữ hoặc số là tìm được, ví dụ một phần model, vài số cuối của mã'],
+    partHint: ['输入名称或型号的一部分，例如 M6、轴承', 'Nhập một phần tên hoặc model, ví dụ M6, vòng bi'],
+    ovTitle: ['设备总览', 'Tổng quan thiết bị'], ovTotal: ['台设备', 'thiết bị'],
+    found: ['已定位到这一台', 'Đã xác định đúng thiết bị này'],
+    none: ['没有找到', 'Không tìm thấy'], more: ['显示更多', 'Xem thêm'], noPlace: ['未登记位置', 'Chưa có vị trí'],
+    unit: ['台', 'máy'], inStock: ['有货', 'Còn hàng'], few: ['仅剩', 'Chỉ còn'], out: ['无货', 'Hết hàng'], total: ['合计', 'Tổng'],
+    shelf: ['货架', 'Kệ'], store: ['仓库', 'Kho'], updated: ['数据更新于', 'Dữ liệu cập nhật lúc']
+  };
+  var STATUS = { PENDING_REPAIR: ['待维修', 'Chờ sửa', 0], REPAIRING: ['维修中', 'Đang sửa', 0], DAMAGED: ['损坏', 'Hư hỏng', 1], SCRAPPED: ['报废', 'Thanh lý', 1], DISABLED: ['停用', 'Ngừng sử dụng', 1] };
+  var lang = 'zh';
+  try { lang = localStorage.getItem('vnh00-lang') === 'vi' ? 'vi' : 'zh'; } catch (e) { /* storage may be blocked */ }
+  var tr = function (key) { return TEXT[key][lang === 'vi' ? 1 : 0]; };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+
+  // ---- search: the same rule as the program on the main PC ---------------------------------
+  // every word must occur somewhere in the record; case, Vietnamese tone marks, full-width characters do not matter; the letter O = 0 in S0G codes
+  function fold(s) {
+    return String(s || '').normalize('NFKC').toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[×*]/g, 'x');
+  }
+  var mes = function (code) { return /^s[0o]g/i.test(String(code || '').normalize('NFKC').trim()); };
+  var codeKey = function (code) { return fold(code).replace(/^sog/, 's0g'); };
+  var wordsOf = function (q) { return fold(q).trim().split(/\s+/).filter(Boolean).map(function (w) { return w.replace(/^sog/, 's0g'); }); };
+
+  // ---- the data --------------------------------------------------------------------------
+  // device: [设备条码, 资产编号, 出厂编号, 名称, 越文名称, 型号, 位置, 状态]
+  var devices = DATA.devices.map(function (d) {
+    return { code: d[0], asset: d[1], serial: d[2], name: d[3], vi: d[4], model: d[5], place: d[6], status: d[7],
+             key: [codeKey(d[0]), fold(d[1]), fold(d[2]), fold(d[3]), fold(d[4]), fold(d[5]), fold(d[6])].join('\n') };
+  });
+  // part: [名称, 越文名称, 型号, 品牌, 单位, 合计, [[位置, 数量, 货架/仓库]]]
+  var parts = DATA.parts.map(function (p) {
+    return { name: p[0], vi: p[1], spec: p[2], brand: p[3], unit: p[4], total: p[5], where: p[6],
+             key: [fold(p[0]), fold(p[1]), fold(p[2]), fold(p[3])].join('\n') };
+  });
+  var placeName = function (p) { return p ? (lang === 'vi' && DATA.places && DATA.places[p]) || p : tr('noPlace'); };
+  var nameOf = function (zh, vi) { return lang === 'vi' && vi ? vi : zh; };
+  var all = function (words, key) { return words.every(function (w) { return key.indexOf(w) >= 0; }); };
+
+  function highlight(text, words) {
+    var out = esc(text);
+    words.forEach(function (w) {
+      if (w) out = out.replace(new RegExp('(' + esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>');
+    });
+    return out;
+  }
+  // words as typed (for highlighting; folding keeps their length except for tone marks, which are simply not marked)
+  var typed = function (q) { return q.normalize('NFKC').trim().split(/\s+/).filter(Boolean); };
+
+  // ---- devices ---------------------------------------------------------------------------
+  var state = { dev: PAGE, part: PAGE };
+  function findDevices(q) {
+    var words = wordsOf(q);
+    if (!words.length) return { rows: [], exact: false };
+    var rows = devices.filter(function (d) { return all(words, d.key); });
+    // a code that is exactly one device's barcode / asset number / serial number: that device alone
+    var one = words.length === 1 ? rows.filter(function (d) { return [codeKey(d.code), fold(d.asset), fold(d.serial)].indexOf(words[0]) >= 0; }) : [];
+    if (one.length) return { rows: one, exact: true };
+    rows.sort(function (a, b) { return a.name.localeCompare(b.name, 'zh') || a.model.localeCompare(b.model) || a.code.localeCompare(b.code); });
+    return { rows: rows, exact: false };
+  }
+  function deviceCard(d, w) {
+    var st = STATUS[d.status];
+    var codes = [[lang === 'vi' ? 'Mã vạch' : '设备条码', d.code], [lang === 'vi' ? 'Mã tài sản' : '资产编号', d.asset], [lang === 'vi' ? 'Số seri' : '出厂编号', d.serial]]
+      .filter(function (c) { return c[1]; }).map(function (c) { return '<div>' + c[0] + '</div><span>' + highlight(c[1], w) + '</span>'; }).join('');
+    return '<article class="item"><div class="top"><h3>' + highlight(nameOf(d.name, d.vi), w) + '</h3>' +
+      (st ? '<span class="pill' + (st[2] ? ' bad' : '') + '">' + esc(st[lang === 'vi' ? 1 : 0]) + '</span>' : '') + '</div>' +
+      (d.model ? '<div class="model">' + highlight(d.model, w) + '</div>' : '') +
+      (d.place ? '<div class="place">' + esc(placeName(d.place)) + '</div>' : '') +
+      (codes ? '<div class="codes">' + codes + '</div>' : '') + '</article>';
+  }
+  function renderDevices() {
+    var q = $('qDev').value, res = findDevices(q), w = typed(q);
+    $('hDev').textContent = q.trim() ? (res.rows.length ? res.rows.length + ' ' + tr('unit') : '') : tr('devHint');
+    $('fDev').innerHTML = res.exact ? '<div class="found">✓ ' + tr('found') + '</div>' : '';
+    $('lDev').innerHTML = !q.trim() ? '' : res.rows.length ? res.rows.slice(0, state.dev).map(function (d) { return deviceCard(d, w); }).join('') : '<div class="empty">' + tr('none') + '</div>';
+    $('mDev').hidden = res.rows.length <= state.dev; $('mDev').textContent = tr('more');
+  }
+
+  // ---- parts -----------------------------------------------------------------------------
+  function findParts(q) {
+    var words = wordsOf(q);
+    if (!words.length) return [];
+    var rows = parts.filter(function (p) { return all(words, p.key); });
+    var first = words.join(' ');
+    rows.sort(function (a, b) {
+      var rank = function (p) { return fold(p.name) === first ? 0 : fold(p.name).indexOf(first) === 0 ? 1 : 2; };
+      return rank(a) - rank(b) || a.name.localeCompare(b.name, 'zh') || a.spec.localeCompare(b.spec);
+    });
+    return rows;
+  }
+  function partCard(p, w) {
+    var cls = p.total <= 0 ? 'none' : p.total <= 2 ? 'few' : '';
+    var badge = p.total <= 0 ? tr('out') : (p.total <= 2 ? tr('few') + ' ' + p.total : tr('inStock') + ' ' + p.total) + ' ' + esc(p.unit || '');
+    var where = p.where.length ? '<div class="where">' + p.where.map(function (x) {
+      return '<div><span class="loc">' + esc(placeName(x[0])) + '</span>' + (x[2] ? '<span class="wh">' + (x[2] === '货架' ? tr('shelf') : tr('store')) + '</span>' : '') + '<span class="qty">' + x[1] + '</span></div>';
+    }).join('') + '</div>' : '';
+    return '<article class="item"><div class="top"><div style="flex:1;min-width:0"><h3>' + highlight(nameOf(p.name, p.vi), w) + '</h3>' +
+      ((p.spec || p.brand) ? '<div class="model">' + highlight(p.spec, w) + (p.spec && p.brand ? ' · ' : '') + highlight(p.brand, w) + '</div>' : '') + '</div>' +
+      '<div class="stock ' + cls + '"><div class="q">' + (p.total <= 0 ? tr('out') : badge) + '</div>' + (p.total > 0 && p.where.length > 1 ? '<div class="u">' + tr('total') + '</div>' : '') + '</div></div>' + where + '</article>';
+  }
+  function renderParts() {
+    var q = $('qPart').value, rows = findParts(q), w = typed(q);
+    $('hPart').textContent = q.trim() ? (rows.length ? rows.length + ' ' + (lang === 'vi' ? 'loại' : '种') : '') : tr('partHint');
+    $('lPart').innerHTML = !q.trim() ? '' : rows.length ? rows.slice(0, state.part).map(function (p) { return partCard(p, w); }).join('') : '<div class="empty">' + tr('none') + '</div>';
+    $('mPart').hidden = rows.length <= state.part; $('mPart').textContent = tr('more');
+  }
+
+  // ---- 设备总览: counts only devices with an asset tag or an S0G / SOG code (one of the two is enough) ----
+  function renderOverview() {
+    var counted = devices.filter(function (d) { return d.asset || mes(d.code); });
+    var tagged = counted.filter(function (d) { return d.asset; }).length, codes = counted.filter(function (d) { return mes(d.code); }).length;
+    $('ovN').textContent = counted.length;
+    $('ovSubs').textContent = lang === 'vi' ? 'Trong đó có nhãn tài sản ' + tagged + ' máy, mã S0G ' + codes + ' máy' : '其中带资产标签 ' + tagged + ' 台，设备条码是 S0G 的 ' + codes + ' 台';
+    var groups = {};
+    counted.forEach(function (d) {
+      var k = d.name + '\n' + d.model;
+      (groups[k] = groups[k] || { name: d.name, vi: d.vi, model: d.model, n: 0 }).n++;
+      if (d.vi && !groups[k].vi) groups[k].vi = d.vi;
+    });
+    var list = Object.keys(groups).map(function (k) { return groups[k]; }).sort(function (a, b) { return b.n - a.n || a.name.localeCompare(b.name, 'zh') || a.model.localeCompare(b.model); });
+    $('ovKinds').innerHTML = list.length ? list.map(function (g) {
+      return '<div class="kind"><div class="nm">' + esc(nameOf(g.name, g.vi)) + (g.model ? '<small>' + esc(g.model) + '</small>' : '') + '</div><div class="q">' + g.n + ' <small>' + tr('unit') + '</small></div></div>';
+    }).join('') : '<div class="empty">' + tr('none') + '</div>';
+    $('homeDev').textContent = lang === 'vi' ? devices.length + ' thiết bị' : '共 ' + devices.length + ' 台';
+    $('homePart').textContent = lang === 'vi' ? parts.length + ' loại phụ tùng' : '共 ' + parts.length + ' 种';
+  }
+
+  // ---- pages -----------------------------------------------------------------------------
+  function paint() {
+    document.documentElement.lang = lang === 'vi' ? 'vi' : 'zh-CN';
+    document.querySelectorAll('[data-i]').forEach(function (el) { el.textContent = tr(el.dataset.i); });
+    document.querySelectorAll('#lang button').forEach(function (b) { b.classList.toggle('on', b.dataset.l === lang); });
+    $('qDev').placeholder = tr('devPlace'); $('qPart').placeholder = tr('partPlace');
+    $('stamp').textContent = DATA.at ? tr('updated') + ' ' + DATA.at : '';
+    renderOverview(); renderDevices(); renderParts(); title();
+  }
+  var view = 'home';
+  function title() {
+    var key = view === 'device' ? 'devTitle' : view === 'parts' ? 'partTitle' : 'siteName';
+    $('title').textContent = tr(key);
+    document.title = view === 'home' ? TEXT.siteName[0] : tr(key) + ' · VNH00';
+  }
+  function route() {
+    var v = (location.hash || '').replace(/^#\/?/, '');
+    view = v === 'device' || v === 'parts' ? v : 'home';
+    ['home', 'device', 'parts'].forEach(function (id) { $(id).hidden = id !== view; });
+    $('back').hidden = view === 'home';
+    title(); window.scrollTo(0, 0);
+  }
+
+  document.querySelectorAll('[data-go]').forEach(function (b) { b.addEventListener('click', function () { location.hash = '/' + b.dataset.go; }); });
+  $('back').addEventListener('click', function () { location.hash = '/'; });
+  document.querySelectorAll('#lang button').forEach(function (b) {
+    b.addEventListener('click', function () { lang = b.dataset.l; try { localStorage.setItem('vnh00-lang', lang); } catch (e) { /* ignore */ } paint(); });
+  });
+  var timer;
+  function typing(input, reset, draw) { input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { reset(); draw(); }, 100); }); }
+  typing($('qDev'), function () { state.dev = PAGE; }, renderDevices);
+  typing($('qPart'), function () { state.part = PAGE; }, renderParts);
+  $('mDev').addEventListener('click', function () { state.dev += PAGE; renderDevices(); });
+  $('mPart').addEventListener('click', function () { state.part += PAGE; renderParts(); });
+  window.addEventListener('hashchange', route);
+  paint(); route();
+})();
+</script>
+</body>
+</html>
