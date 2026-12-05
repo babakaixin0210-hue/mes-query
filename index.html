@@ -48,19 +48,29 @@ header h1 { font-size: 19px; margin: 0; flex: 1; line-height: 1.3; word-break: b
 .entry span { color: var(--muted); font-size: 14px; }
 .entry .go { margin-left: auto; color: var(--muted); font-size: 22px; }
 
-.overview { margin-top: 22px; background: var(--card); border-radius: 18px; padding: 18px 16px; box-shadow: var(--shadow); }
-.overview h2 { margin: 0 0 12px; font-size: 17px; }
-.total { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.total .n { font-size: 38px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent); }
-.total .l { font-size: 15px; font-weight: 600; }
-.subs { margin-top: 6px; font-size: 13px; color: var(--muted); }
-.kinds { margin-top: 14px; border-top: 1px solid var(--line); }
-.kind { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
-.kind:last-child { border-bottom: 0; }
-.kind .nm { flex: 1; min-width: 0; word-break: break-word; }
-.kind .nm small { display: block; color: var(--muted); font-size: 13px; }
-.kind .q { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.kind .q small { font-weight: 400; color: var(--muted); font-size: 12px; }
+.overview {
+  display: block; width: 100%; text-align: left; border: 0; cursor: pointer; color: var(--text); font: inherit;
+  margin-top: 6px; background: var(--card); border-radius: 18px; padding: 18px 18px 16px; box-shadow: var(--shadow);
+}
+.overview:active { transform: scale(.985); }
+.overview .head { display: flex; align-items: center; color: var(--muted); font-size: 15px; font-weight: 700; }
+.overview .head .go { margin-left: auto; font-size: 22px; font-weight: 400; }
+.total { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; }
+.total .n { font-size: 46px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent); }
+.total .l { font-size: 16px; font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chip { background: var(--accent-soft); color: var(--text); border-radius: 10px; padding: 6px 11px; font-size: 14px; }
+.chip b { font-variant-numeric: tabular-nums; color: var(--accent); }
+.kind { background: var(--card); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow); }
+.kind .row { display: flex; align-items: flex-start; gap: 10px; }
+.kind .nm { flex: 1; min-width: 0; word-break: break-word; font-weight: 600; }
+.kind .nm small { display: block; font-weight: 400; color: var(--muted); font-size: 14px; }
+.kind .q { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--accent); }
+.kind .q small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.units { margin-top: 8px; display: grid; gap: 4px; }
+.units div { display: flex; gap: 8px; align-items: baseline; font-size: 13px; background: var(--bg); border-radius: 8px; padding: 5px 9px; word-break: break-all; }
+.units .c { font-family: ui-monospace, "SF Mono", Consolas, monospace; }
+.units .p { margin-left: auto; text-align: right; color: var(--muted); }
 .empty { text-align: center; color: var(--muted); padding: 36px 0; }
 
 .search { position: sticky; top: 0; z-index: 2; padding: 8px 0; background: var(--bg); }
@@ -89,6 +99,8 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
 .stock.none { background: var(--bad-soft); color: var(--bad); }
 .stock .q { font-size: 22px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .stock .u { font-size: 12px; font-weight: 600; }
+.pic { width: 48px; height: 48px; border-radius: 10px; flex: none; background-color: var(--bg); background-repeat: no-repeat; border: 1px solid var(--line, #e5e7eb); }
+.pic.none { display: grid; place-items: center; font-size: 20px; opacity: .55; }
 .where { margin-top: 10px; display: grid; gap: 5px; }
 .where div { display: flex; align-items: baseline; gap: 8px; font-size: 15px; background: var(--bg); border-radius: 9px; padding: 7px 10px; }
 .where .loc { flex: 1; word-break: break-all; font-weight: 600; }
@@ -109,12 +121,11 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
   <main id="home" class="home">
     <button class="entry dev" data-go="device"><div class="ico">🛠️</div><div><b data-i="devTitle"></b><span id="homeDev"></span></div><div class="go">›</div></button>
     <button class="entry part" data-go="parts"><div class="ico">🔩</div><div><b data-i="partTitle"></b><span id="homePart"></span></div><div class="go">›</div></button>
-    <section class="overview">
-      <h2 data-i="ovTitle"></h2>
+    <button class="overview" data-go="overview">
+      <div class="head"><span data-i="ovTitle"></span><span class="go">›</span></div>
       <div class="total"><span class="n" id="ovN">0</span><span class="l" data-i="ovTotal"></span></div>
-      <div class="subs" id="ovSubs"></div>
-      <div class="kinds" id="ovKinds"></div>
-    </section>
+      <div class="chips" id="ovSubs"></div>
+    </button>
   </main>
 
   <section id="device" hidden>
@@ -123,6 +134,13 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
     <div id="fDev"></div>
     <div class="list" id="lDev"></div>
     <button class="more" id="mDev" hidden></button>
+  </section>
+
+  <section id="overview" hidden>
+    <div class="search"><input id="qOv" type="search" inputmode="search" autocomplete="off" enterkeyhint="search"></div>
+    <div class="hint" id="hOv"></div>
+    <div class="list" id="lOv"></div>
+    <button class="more" id="mOv" hidden></button>
   </section>
 
   <section id="parts" hidden>
@@ -146,6 +164,8 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
     devTitle: ['设备查询', 'Tra cứu thiết bị'], partTitle: ['配件查询', 'Tra cứu phụ tùng'],
     devPlace: ['按名称、型号、设备条码、资产编号查', 'Tìm theo tên, model, mã vạch, mã tài sản'],
     partPlace: ['按名称、型号查', 'Tìm theo tên, model'],
+    ovPlace: ['搜名称、型号、条码、资产编号、位置', 'Tìm tên, model, mã, mã tài sản, vị trí'],
+    ovAsset: ['带资产标签', 'Có nhãn tài sản'], ovS0g: ['设备条码是 S0G 的', 'Mã thiết bị S0G'], kinds: ['种', 'loại'],
     devHint: ['输入几个字或数字就能查，例如型号的一部分、条码后几位', 'Nhập vài chữ hoặc số là tìm được, ví dụ một phần model, vài số cuối của mã'],
     partHint: ['输入名称或型号的一部分，例如 M6、轴承', 'Nhập một phần tên hoặc model, ví dụ M6, vòng bi'],
     ovTitle: ['设备总览', 'Tổng quan thiết bị'], ovTotal: ['台设备', 'thiết bị'],
@@ -180,7 +200,7 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
   // part: [名称, 越文名称, 型号, 品牌, 单位, 合计, [[位置, 数量, 货架/仓库]]]
   var parts = DATA.parts.map(function (p) {
     return { name: p[0], vi: p[1], spec: p[2], brand: p[3], unit: p[4], total: p[5], where: p[6],
-             key: [fold(p[0]), fold(p[1]), fold(p[2]), fold(p[3])].join('\n') };
+             photo: p[7] || 0, key: [fold(p[0]), fold(p[1]), fold(p[2]), fold(p[3])].join('\n') };
   });
   var placeName = function (p) { return p ? (lang === 'vi' && DATA.places && DATA.places[p]) || p : tr('noPlace'); };
   var nameOf = function (zh, vi) { return lang === 'vi' && vi ? vi : zh; };
@@ -197,7 +217,7 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
   var typed = function (q) { return q.normalize('NFKC').trim().split(/\s+/).filter(Boolean); };
 
   // ---- devices ---------------------------------------------------------------------------
-  var state = { dev: PAGE, part: PAGE };
+  var state = { dev: PAGE, part: PAGE, ov: PAGE };
   function findDevices(q) {
     var words = wordsOf(q);
     if (!words.length) return { rows: [], exact: false };
@@ -238,13 +258,19 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
     });
     return rows;
   }
+  // the part picture: one cell of a sheet ph-N.jpg (10 × 10 pictures, shown at 48 px)
+  function pic(p) {
+    if (!p.photo) return '<div class="pic none">🔩</div>';
+    var n = p.photo - 1, sheet = Math.floor(n / 100), cell = n % 100;
+    return '<div class="pic" style="background-image:url(ph-' + sheet + '.jpg);background-size:480px 480px;background-position:-' + (cell % 10) * 48 + 'px -' + Math.floor(cell / 10) * 48 + 'px"></div>';
+  }
   function partCard(p, w) {
     var cls = p.total <= 0 ? 'none' : p.total <= 2 ? 'few' : '';
     var badge = p.total <= 0 ? tr('out') : (p.total <= 2 ? tr('few') + ' ' + p.total : tr('inStock') + ' ' + p.total) + ' ' + esc(p.unit || '');
     var where = p.where.length ? '<div class="where">' + p.where.map(function (x) {
       return '<div><span class="loc">' + esc(placeName(x[0])) + '</span>' + (x[2] ? '<span class="wh">' + (x[2] === '货架' ? tr('shelf') : tr('store')) + '</span>' : '') + '<span class="qty">' + x[1] + '</span></div>';
     }).join('') + '</div>' : '';
-    return '<article class="item"><div class="top"><div style="flex:1;min-width:0"><h3>' + highlight(nameOf(p.name, p.vi), w) + '</h3>' +
+    return '<article class="item"><div class="top">' + pic(p) + '<div style="flex:1;min-width:0"><h3>' + highlight(nameOf(p.name, p.vi), w) + '</h3>' +
       ((p.spec || p.brand) ? '<div class="model">' + highlight(p.spec, w) + (p.spec && p.brand ? ' · ' : '') + highlight(p.brand, w) + '</div>' : '') + '</div>' +
       '<div class="stock ' + cls + '"><div class="q">' + (p.total <= 0 ? tr('out') : badge) + '</div>' + (p.total > 0 && p.where.length > 1 ? '<div class="u">' + tr('total') + '</div>' : '') + '</div></div>' + where + '</article>';
   }
@@ -256,23 +282,37 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
   }
 
   // ---- 设备总览: counts only devices with an asset tag or an S0G / SOG code (one of the two is enough) ----
-  function renderOverview() {
-    var counted = devices.filter(function (d) { return d.asset || mes(d.code); });
+  var counted = devices.filter(function (d) { return d.asset || mes(d.code); });
+  function renderHome() {
     var tagged = counted.filter(function (d) { return d.asset; }).length, codes = counted.filter(function (d) { return mes(d.code); }).length;
     $('ovN').textContent = counted.length;
-    $('ovSubs').textContent = lang === 'vi' ? 'Trong đó có nhãn tài sản ' + tagged + ' máy, mã S0G ' + codes + ' máy' : '其中带资产标签 ' + tagged + ' 台，设备条码是 S0G 的 ' + codes + ' 台';
-    var groups = {};
-    counted.forEach(function (d) {
-      var k = d.name + '\n' + d.model;
-      (groups[k] = groups[k] || { name: d.name, vi: d.vi, model: d.model, n: 0 }).n++;
-      if (d.vi && !groups[k].vi) groups[k].vi = d.vi;
-    });
-    var list = Object.keys(groups).map(function (k) { return groups[k]; }).sort(function (a, b) { return b.n - a.n || a.name.localeCompare(b.name, 'zh') || a.model.localeCompare(b.model); });
-    $('ovKinds').innerHTML = list.length ? list.map(function (g) {
-      return '<div class="kind"><div class="nm">' + esc(nameOf(g.name, g.vi)) + (g.model ? '<small>' + esc(g.model) + '</small>' : '') + '</div><div class="q">' + g.n + ' <small>' + tr('unit') + '</small></div></div>';
-    }).join('') : '<div class="empty">' + tr('none') + '</div>';
+    $('ovSubs').innerHTML = '<span class="chip">' + tr('ovAsset') + ' <b>' + tagged + '</b> ' + tr('unit') + '</span><span class="chip">' + tr('ovS0g') + ' <b>' + codes + '</b> ' + tr('unit') + '</span>';
     $('homeDev').textContent = lang === 'vi' ? devices.length + ' thiết bị' : '共 ' + devices.length + ' 台';
     $('homePart').textContent = lang === 'vi' ? parts.length + ' loại phụ tùng' : '共 ' + parts.length + ' 种';
+  }
+  // the overview page: every counted device, same name + same model in one row with how many; a search shows only what matches
+  function renderOverview() {
+    var q = $('qOv').value, words = wordsOf(q), w = typed(q);
+    var rows = words.length ? counted.filter(function (d) { return all(words, d.key); }) : counted;
+    var groups = {};
+    rows.forEach(function (d) {
+      var g = groups[d.name + '\n' + d.model] = groups[d.name + '\n' + d.model] || { name: d.name, vi: d.vi, model: d.model, list: [] };
+      if (d.vi && !g.vi) g.vi = d.vi;
+      g.list.push(d);
+    });
+    var list = Object.keys(groups).map(function (k) { return groups[k]; }).sort(function (a, b) {
+      return b.list.length - a.list.length || a.name.localeCompare(b.name, 'zh') || a.model.localeCompare(b.model);
+    });
+    $('hOv').textContent = list.length + ' ' + tr('kinds') + ' · ' + rows.length + ' ' + tr('unit');
+    $('lOv').innerHTML = list.length ? list.slice(0, state.ov).map(function (g) {
+      var units = words.length && g.list.length <= 12 ? '<div class="units">' + g.list.map(function (d) {
+        return '<div><span class="c">' + highlight(d.code, w) + '</span>' + (d.asset ? '<span>' + highlight(d.asset, w) + '</span>' : '') +
+          (d.place ? '<span class="p">' + esc(placeName(d.place)) + '</span>' : '') + '</div>';
+      }).join('') + '</div>' : '';
+      return '<article class="kind"><div class="row"><div class="nm">' + highlight(nameOf(g.name, g.vi), w) + (g.model ? '<small>' + highlight(g.model, w) + '</small>' : '') +
+        '</div><div class="q">' + g.list.length + ' <small>' + tr('unit') + '</small></div></div>' + units + '</article>';
+    }).join('') : '<div class="empty">' + tr('none') + '</div>';
+    $('mOv').hidden = list.length <= state.ov; $('mOv').textContent = tr('more');
   }
 
   // ---- pages -----------------------------------------------------------------------------
@@ -280,20 +320,20 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
     document.documentElement.lang = lang === 'vi' ? 'vi' : 'zh-CN';
     document.querySelectorAll('[data-i]').forEach(function (el) { el.textContent = tr(el.dataset.i); });
     document.querySelectorAll('#lang button').forEach(function (b) { b.classList.toggle('on', b.dataset.l === lang); });
-    $('qDev').placeholder = tr('devPlace'); $('qPart').placeholder = tr('partPlace');
+    $('qDev').placeholder = tr('devPlace'); $('qPart').placeholder = tr('partPlace'); $('qOv').placeholder = tr('ovPlace');
     $('stamp').textContent = DATA.at ? tr('updated') + ' ' + DATA.at : '';
-    renderOverview(); renderDevices(); renderParts(); title();
+    renderHome(); renderOverview(); renderDevices(); renderParts(); title();
   }
   var view = 'home';
   function title() {
-    var key = view === 'device' ? 'devTitle' : view === 'parts' ? 'partTitle' : 'siteName';
+    var key = view === 'device' ? 'devTitle' : view === 'parts' ? 'partTitle' : view === 'overview' ? 'ovTitle' : 'siteName';
     $('title').textContent = tr(key);
     document.title = view === 'home' ? TEXT.siteName[0] : tr(key) + ' · VNH00';
   }
   function route() {
     var v = (location.hash || '').replace(/^#\/?/, '');
-    view = v === 'device' || v === 'parts' ? v : 'home';
-    ['home', 'device', 'parts'].forEach(function (id) { $(id).hidden = id !== view; });
+    view = v === 'device' || v === 'parts' || v === 'overview' ? v : 'home';
+    ['home', 'device', 'parts', 'overview'].forEach(function (id) { $(id).hidden = id !== view; });
     $('back').hidden = view === 'home';
     title(); window.scrollTo(0, 0);
   }
@@ -307,6 +347,8 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
   function typing(input, reset, draw) { input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { reset(); draw(); }, 100); }); }
   typing($('qDev'), function () { state.dev = PAGE; }, renderDevices);
   typing($('qPart'), function () { state.part = PAGE; }, renderParts);
+  typing($('qOv'), function () { state.ov = PAGE; }, renderOverview);
+  $('mOv').addEventListener('click', function () { state.ov += PAGE; renderOverview(); });
   $('mDev').addEventListener('click', function () { state.dev += PAGE; renderDevices(); });
   $('mPart').addEventListener('click', function () { state.part += PAGE; renderParts(); });
   window.addEventListener('hashchange', route);
