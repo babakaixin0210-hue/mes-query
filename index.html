@@ -106,6 +106,10 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
 .where .loc { flex: 1; word-break: break-all; font-weight: 600; }
 .where .wh { font-size: 12px; color: var(--muted); }
 .where .qty { font-weight: 800; font-variant-numeric: tabular-nums; }
+.entry.move .ico { background: var(--warn-soft); }
+.mvtip { font-size: 14px; color: var(--muted); margin: 6px 2px 10px; }
+.mvtip a { color: var(--accent); font-weight: 600; }
+#moveFrame { display: block; width: 100%; height: calc(100vh - 190px); min-height: 520px; border: 0; border-radius: 14px; background: var(--card); box-shadow: var(--shadow); }
 .more { width: 100%; margin-top: 12px; border: 1px solid var(--line); background: var(--card); color: var(--accent); border-radius: 12px; padding: 12px; font: inherit; font-weight: 600; cursor: pointer; }
 </style>
 </head>
@@ -121,6 +125,7 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
   <main id="home" class="home">
     <button class="entry dev" data-go="device"><div class="ico">🛠️</div><div><b data-i="devTitle"></b><span id="homeDev"></span></div><div class="go">›</div></button>
     <button class="entry part" data-go="parts"><div class="ico">🔩</div><div><b data-i="partTitle"></b><span id="homePart"></span></div><div class="go">›</div></button>
+    <button class="entry move" data-go="move"><div class="ico">📍</div><div><b data-i="moveTitle"></b><span data-i="moveSub"></span></div><div class="go">›</div></button>
     <button class="overview" data-go="overview">
       <div class="head"><span data-i="ovTitle"></span><span class="go">›</span></div>
       <div class="total"><span class="n" id="ovN">0</span><span class="l" data-i="ovTotal"></span></div>
@@ -134,6 +139,11 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
     <div id="fDev"></div>
     <div class="list" id="lDev"></div>
     <button class="more" id="mDev" hidden></button>
+  </section>
+
+  <section id="move" hidden>
+    <div class="mvtip"><span data-i="moveTip"></span> <a id="moveOpen" href="#" target="_blank" rel="noopener" data-i="moveOpen"></a></div>
+    <iframe id="moveFrame" title="设备位置变更" allow="camera" loading="lazy"></iframe>
   </section>
 
   <section id="overview" hidden>
@@ -162,6 +172,9 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
   var TEXT = {
     siteName: ['VNH00设备及配件信息查询', 'VNH00 Tra cứu thông tin thiết bị và phụ tùng'],
     devTitle: ['设备查询', 'Tra cứu thiết bị'], partTitle: ['配件查询', 'Tra cứu phụ tùng'],
+    moveTitle: ['设备位置变更', 'Đổi vị trí thiết bị'], moveSub: ['扫码或搜索设备，选新位置，电脑审批后才改', 'Quét mã hoặc tìm thiết bị, chọn vị trí mới, máy tính duyệt mới đổi'],
+    moveTip: ['第一次使用：先到「物品采集」点「连接电脑（扫码）」连接一次（连过的手机这里直接能用）。', 'Lần đầu: vào「Thu thập vật phẩm」bấm「Kết nối máy tính (quét mã)」một lần (điện thoại đã kết nối thì dùng được ngay).'],
+    moveOpen: ['打开物品采集', 'Mở Thu thập vật phẩm'],
     devPlace: ['按名称、型号、设备条码、资产编号查', 'Tìm theo tên, model, mã vạch, mã tài sản'],
     partPlace: ['按名称、型号查', 'Tìm theo tên, model'],
     ovPlace: ['搜名称、型号、条码、资产编号、位置', 'Tìm tên, model, mã, mã tài sản, vị trí'],
@@ -324,16 +337,27 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
     $('stamp').textContent = DATA.at ? tr('updated') + ' ' + DATA.at : '';
     renderHome(); renderOverview(); renderDevices(); renderParts(); title();
   }
+  // 设备位置变更: the page of the phone app (物品采集) shown inside this site - the same code, the same phone connection to the PC (both sites are on
+  // the same address, so what the phone saved there is here too); opened only when this page is, and again when the language changes
+  var movedLang = '';
+  function moveBase() { return (DATA.move || '../mes-mobile/'); }
+  function moveFrame() {
+    $('moveOpen').href = moveBase();
+    if (movedLang === lang) return;
+    movedLang = lang;
+    $('moveFrame').src = moveBase() + '?embed=dm&lang=' + lang;
+  }
   var view = 'home';
   function title() {
-    var key = view === 'device' ? 'devTitle' : view === 'parts' ? 'partTitle' : view === 'overview' ? 'ovTitle' : 'siteName';
+    var key = view === 'device' ? 'devTitle' : view === 'parts' ? 'partTitle' : view === 'move' ? 'moveTitle' : view === 'overview' ? 'ovTitle' : 'siteName';
     $('title').textContent = tr(key);
     document.title = view === 'home' ? TEXT.siteName[0] : tr(key) + ' · VNH00';
   }
   function route() {
     var v = (location.hash || '').replace(/^#\/?/, '');
-    view = v === 'device' || v === 'parts' || v === 'overview' ? v : 'home';
-    ['home', 'device', 'parts', 'overview'].forEach(function (id) { $(id).hidden = id !== view; });
+    view = v === 'device' || v === 'parts' || v === 'overview' || v === 'move' ? v : 'home';
+    ['home', 'device', 'parts', 'overview', 'move'].forEach(function (id) { $(id).hidden = id !== view; });
+    if (view === 'move') moveFrame();
     $('back').hidden = view === 'home';
     title(); window.scrollTo(0, 0);
   }
@@ -341,7 +365,7 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
   document.querySelectorAll('[data-go]').forEach(function (b) { b.addEventListener('click', function () { location.hash = '/' + b.dataset.go; }); });
   $('back').addEventListener('click', function () { location.hash = '/'; });
   document.querySelectorAll('#lang button').forEach(function (b) {
-    b.addEventListener('click', function () { lang = b.dataset.l; try { localStorage.setItem('vnh00-lang', lang); } catch (e) { /* ignore */ } paint(); });
+    b.addEventListener('click', function () { lang = b.dataset.l; try { localStorage.setItem('vnh00-lang', lang); } catch (e) { /* ignore */ } paint(); if (view === 'move') moveFrame(); });
   });
   var timer;
   function typing(input, reset, draw) { input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { reset(); draw(); }, 100); }); }
