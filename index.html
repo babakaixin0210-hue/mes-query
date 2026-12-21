@@ -108,6 +108,19 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
 .where .qty { font-weight: 800; font-variant-numeric: tabular-nums; }
 .entry.move .ico { background: var(--warn-soft); }
 #moveFrame { display: block; width: 100%; height: calc(100vh - 190px); min-height: 520px; border: 0; border-radius: 14px; background: var(--card); box-shadow: var(--shadow); }
+#issueFrame { display: block; width: 100%; height: calc(100vh - 118px); min-height: 520px; border: 0; border-radius: 14px; background: var(--card); box-shadow: var(--shadow); }
+.frameBox { position: relative; }
+.wait { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; border-radius: 14px; background: var(--card); color: var(--muted); font-size: 15px; }
+.item.part { cursor: pointer; }
+.item.part:active { transform: scale(.99); }
+.pic[data-zoom] { cursor: zoom-in; }
+.take { display: flex; justify-content: flex-end; margin-top: 8px; }
+.take span { color: var(--accent); background: var(--accent-soft); border-radius: 99px; padding: 5px 14px; font-size: 14px; font-weight: 700; }
+.take .off { color: var(--muted); background: var(--bg); font-weight: 600; }
+#zoom { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, .88); display: grid; place-items: center; padding: 16px; cursor: zoom-out; }
+#zoom .box { position: relative; width: min(92vw, 640px); max-height: 86vh; display: grid; place-items: center; background-repeat: no-repeat; border-radius: 12px; }
+#zoom img { display: block; max-width: 100%; max-height: 86vh; border-radius: 12px; background: #fff; }
+#zoom p { position: absolute; left: 0; right: 0; bottom: calc(10px + env(safe-area-inset-bottom)); margin: 0; text-align: center; color: rgba(255, 255, 255, .75); font-size: 13px; }
 .more { width: 100%; margin-top: 12px; border: 1px solid var(--line); background: var(--card); color: var(--accent); border-radius: 12px; padding: 12px; font: inherit; font-weight: 600; cursor: pointer; }
 </style>
 </head>
@@ -156,7 +169,12 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
     <div class="list" id="lPart"></div>
     <button class="more" id="mPart" hidden></button>
   </section>
+
+  <section id="issue" hidden>
+    <div class="frameBox"><iframe id="issueFrame" title="领取" allow="camera"></iframe><div class="wait" id="issueWait" data-i="issueWait"></div></div>
+  </section>
 </div>
+<div id="zoom" hidden><div class="box" id="zoomBox"><img id="zoomImg" alt=""></div><p data-i="zoomTip"></p></div>
 
 <script src="data.js"></script>
 <script>
@@ -180,7 +198,10 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
     found: ['已定位到这一台', 'Đã xác định đúng thiết bị này'],
     none: ['没有找到', 'Không tìm thấy'], more: ['显示更多', 'Xem thêm'], noPlace: ['未登记位置', 'Chưa có vị trí'],
     unit: ['台', 'máy'], inStock: ['有货', 'Còn hàng'], few: ['仅剩', 'Chỉ còn'], out: ['无货', 'Hết hàng'], total: ['合计', 'Tổng'],
-    shelf: ['货架', 'Kệ'], store: ['仓库', 'Kho'], updated: ['数据更新于', 'Dữ liệu cập nhật lúc']
+    shelf: ['货架', 'Kệ'], store: ['仓库', 'Kho'], updated: ['数据更新于', 'Dữ liệu cập nhật lúc'],
+    take: ['领取 ›', 'Lĩnh ›'], off: ['已停用，不能领取', 'Đã ngừng dùng, không lĩnh được'], issueTitle: ['领取配件', 'Lĩnh phụ tùng'],
+    zoomTip: ['点一下复原', 'Chạm để thu nhỏ'], issueWait: ['正在打开领取页…', 'Đang mở trang lĩnh…'],
+    issueUpdating: ['手机页面正在更新到新版，请稍等…', 'Trang điện thoại đang cập nhật bản mới, vui lòng chờ…'], gone: ['没有找到这个配件，请重新搜索', 'Không tìm thấy phụ tùng này, hãy tìm lại']
   };
   var STATUS = { PENDING_REPAIR: ['待维修', 'Chờ sửa', 0], REPAIRING: ['维修中', 'Đang sửa', 0], DAMAGED: ['损坏', 'Hư hỏng', 1], SCRAPPED: ['报废', 'Thanh lý', 1], DISABLED: ['停用', 'Ngừng sử dụng', 1] };
   var lang = 'zh';
@@ -205,11 +226,13 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
     return { code: d[0], asset: d[1], serial: d[2], name: d[3], vi: d[4], model: d[5], place: d[6], status: d[7],
              key: [codeKey(d[0]), fold(d[1]), fold(d[2]), fold(d[3]), fold(d[4]), fold(d[5]), fold(d[6])].join('\n') };
   });
-  // part: [名称, 越文名称, 型号, 品牌, 单位, 合计, [[位置, 数量, 货架/仓库]]]
+  // part: [名称, 越文名称, 型号, 品牌, 单位, 合计, [[位置, 数量, 货架/仓库]], 图片序号, 配件编号, 大图, 停用]
   var parts = DATA.parts.map(function (p) {
     return { name: p[0], vi: p[1], spec: p[2], brand: p[3], unit: p[4], total: p[5], where: p[6],
-             photo: p[7] || 0, key: [fold(p[0]), fold(p[1]), fold(p[2]), fold(p[3])].join('\n') };
+             photo: p[7] || 0, code: p[8] || '', big: p[9] || '', off: !!p[10], key: [fold(p[0]), fold(p[1]), fold(p[2]), fold(p[3])].join('\n') };
   });
+  var partByCode = {};
+  parts.forEach(function (p) { if (p.code) partByCode[p.code] = p; });
   var placeName = function (p) { return p ? (lang === 'vi' && DATA.places && DATA.places[p]) || p : tr('noPlace'); };
   var nameOf = function (zh, vi) { return lang === 'vi' && vi ? vi : zh; };
   var all = function (words, key) { return words.every(function (w) { return key.indexOf(w) >= 0; }); };
@@ -266,21 +289,40 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
     });
     return rows;
   }
-  // the part picture: one cell of a sheet ph-N.jpg (10 × 10 pictures, shown at 48 px)
+  // the part picture: one cell of a sheet ph-N.jpg (10 × 10 pictures), shown at `size` px
+  function cellStyle(p, size) {
+    var n = p.photo - 1, sheet = Math.floor(n / 100), cell = n % 100;
+    return 'background-image:url(ph-' + sheet + '.jpg);background-size:' + size * 10 + 'px ' + size * 10 + 'px;background-position:-' +
+      (cell % 10) * size + 'px -' + Math.floor(cell / 10) * size + 'px';
+  }
   function pic(p) {
     if (!p.photo) return '<div class="pic none">🔩</div>';
-    var n = p.photo - 1, sheet = Math.floor(n / 100), cell = n % 100;
-    return '<div class="pic" style="background-image:url(ph-' + sheet + '.jpg);background-size:480px 480px;background-position:-' + (cell % 10) * 48 + 'px -' + Math.floor(cell / 10) * 48 + 'px"></div>';
+    return '<div class="pic" data-zoom="' + esc(p.code) + '" style="' + cellStyle(p, 48) + '"></div>';
   }
+  // tap a picture: big (pz/<name>.jpg, the small one stretched while it loads or when there is no big one); tap again: back
+  function zoom(p) {
+    var box = $('zoomBox'), img = $('zoomImg'), side = Math.min(window.innerWidth - 32, 640);
+    box.setAttribute('style', cellStyle(p, side) + ';width:' + side + 'px;height:' + side + 'px');
+    img.hidden = !p.big;
+    img.onload = null;
+    img.removeAttribute('src');
+    if (p.big) {
+      img.onload = function () { box.setAttribute('style', ''); };
+      img.src = 'pz/' + p.big + '.jpg';
+    }
+    $('zoom').hidden = false;
+  }
+  $('zoom').addEventListener('click', function () { $('zoom').hidden = true; });
   function partCard(p, w) {
     var cls = p.total <= 0 ? 'none' : p.total <= 2 ? 'few' : '';
     var badge = p.total <= 0 ? tr('out') : (p.total <= 2 ? tr('few') + ' ' + p.total : tr('inStock') + ' ' + p.total) + ' ' + esc(p.unit || '');
     var where = p.where.length ? '<div class="where">' + p.where.map(function (x) {
       return '<div><span class="loc">' + esc(placeName(x[0])) + '</span>' + (x[2] ? '<span class="wh">' + (x[2] === '货架' ? tr('shelf') : tr('store')) + '</span>' : '') + '<span class="qty">' + x[1] + '</span></div>';
     }).join('') + '</div>' : '';
-    return '<article class="item"><div class="top">' + pic(p) + '<div style="flex:1;min-width:0"><h3>' + highlight(nameOf(p.name, p.vi), w) + '</h3>' +
+    var take = p.code ? '<div class="take">' + (p.off ? '<span class="off">' + tr('off') + '</span>' : '<span>' + tr('take') + '</span>') + '</div>' : '';
+    return '<article class="item' + (p.code ? ' part' : '') + '" data-part="' + esc(p.code) + '"><div class="top">' + pic(p) + '<div style="flex:1;min-width:0"><h3>' + highlight(nameOf(p.name, p.vi), w) + '</h3>' +
       ((p.spec || p.brand) ? '<div class="model">' + highlight(p.spec, w) + (p.spec && p.brand ? ' · ' : '') + highlight(p.brand, w) + '</div>' : '') + '</div>' +
-      '<div class="stock ' + cls + '"><div class="q">' + (p.total <= 0 ? tr('out') : badge) + '</div>' + (p.total > 0 && p.where.length > 1 ? '<div class="u">' + tr('total') + '</div>' : '') + '</div></div>' + where + '</article>';
+      '<div class="stock ' + cls + '"><div class="q">' + (p.total <= 0 ? tr('out') : badge) + '</div>' + (p.total > 0 && p.where.length > 1 ? '<div class="u">' + tr('total') + '</div>' : '') + '</div></div>' + where + take + '</article>';
   }
   function renderParts() {
     var q = $('qPart').value, rows = findParts(q), w = typed(q);
@@ -341,25 +383,83 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding
     movedLang = lang;
     $('moveFrame').src = moveBase() + '?embed=dm&lang=' + lang;
   }
-  var view = 'home';
+  // 领取: the 领取 page of the phone app (物品采集, ?embed=issue) shown inside this site, like 设备位置变更 - the same phone connection to the PC,
+  // the same scanner. It gets the part through the address (after #): when only that changes, the page stays loaded and just shows the next part.
+  var issueLang = '', issuePart = null;      // issueLang: the frame was opened (in this language)
+  function issueInfo(p) {
+    var abs = function (path) { return new URL(path, location.href).href; };
+    var n = p.photo - 1;
+    return { c: p.code, n: p.name, v: p.vi, s: p.spec, b: p.brand, u: p.unit, t: p.total,
+             w: p.where.map(function (x) { return [placeName(x[0]), x[1], x[2] === '货架' ? 'M' : x[2] ? 'S' : '']; }),
+             i: p.photo ? [abs('ph-' + Math.floor(n / 100) + '.jpg'), n % 100] : null, z: p.big ? abs('pz/' + p.big + '.jpg') : '' };
+  }
+  function issueFrame() {
+    if (!issuePart) return;
+    var info = issueInfo(issuePart);
+    info.k = Date.now();                                   // the same part opened again still counts as a new visit (a clean form)
+    var src = moveBase() + '?embed=issue&lang=' + lang + '#' + encodeURIComponent(JSON.stringify(info)), frame = $('issueFrame');
+    if (!issueLang) { issueLang = lang; frame.src = src; return; }
+    if (issueLang !== lang) { issueReady = false; issueTries = 0; $('issueWait').hidden = false; $('issueWait').textContent = tr('issueWait'); }       // another language: the page loads again
+    issueLang = lang;
+    try { frame.contentWindow.location.replace(src); } catch (e) { frame.src = src; }    // replace: the phone's back button is not caught by the frame
+  }
+  // the page inside says it is ready, or asks to go back to the list (after a submission). A phone that has the phone app's old version
+  // stored shows that one first (it does not know ?embed=issue) while it fetches the new one: then the frame is opened again a few times.
+  var issueReady = false, issueTries = 0, issueTimer = 0;
+  window.addEventListener('message', function (e) {
+    if (!e.data || !e.data.mesIssue) return;
+    if (e.data.mesIssue === 'ready') { issueReady = true; clearTimeout(issueTimer); $('issueWait').hidden = true; }
+    if (e.data.mesIssue === 'back' && view === 'issue') goBack();
+  });
+  $('issueFrame').addEventListener('load', function () {
+    clearTimeout(issueTimer);
+    if (issueReady) return;
+    issueTimer = setTimeout(function () {
+      if (issueReady || issueTries >= 15) return;
+      issueTries += 1;
+      $('issueWait').textContent = tr('issueUpdating');
+      try { $('issueFrame').contentWindow.location.reload(); } catch (e) { $('issueFrame').src = $('issueFrame').src; }
+    }, 3500);
+  });
+
+  var view = 'home', from = '', partsY = 0;
   function title() {
-    var key = view === 'device' ? 'devTitle' : view === 'parts' ? 'partTitle' : view === 'move' ? 'moveTitle' : view === 'overview' ? 'ovTitle' : 'siteName';
+    var key = view === 'device' ? 'devTitle' : view === 'parts' ? 'partTitle' : view === 'move' ? 'moveTitle' : view === 'overview' ? 'ovTitle' : view === 'issue' ? 'issueTitle' : 'siteName';
     $('title').textContent = tr(key);
     document.title = view === 'home' ? TEXT.siteName[0] : tr(key) + ' · VNH00';
   }
   function route() {
-    var v = (location.hash || '').replace(/^#\/?/, '');
-    view = v === 'device' || v === 'parts' || v === 'overview' || v === 'move' ? v : 'home';
-    ['home', 'device', 'parts', 'overview', 'move'].forEach(function (id) { $(id).hidden = id !== view; });
+    var v = (location.hash || '').replace(/^#\/?/, ''), last = view;
+    if (last === 'parts') partsY = window.scrollY;
+    if (/^issue\//.test(v)) {
+      try { issuePart = partByCode[decodeURIComponent(v.slice(6))] || null; } catch (e) { issuePart = null; }
+      view = issuePart && !issuePart.off ? 'issue' : 'parts';
+      if (view === 'parts') location.replace('#/parts');
+    } else view = v === 'device' || v === 'parts' || v === 'overview' || v === 'move' ? v : 'home';
+    from = view === 'issue' ? (last === 'issue' ? from : last) : '';
+    ['home', 'device', 'parts', 'overview', 'move', 'issue'].forEach(function (id) { $(id).hidden = id !== view; });
     if (view === 'move') moveFrame();
+    if (view === 'issue') issueFrame();
+    $('zoom').hidden = true;
     $('back').hidden = view === 'home';
-    title(); window.scrollTo(0, 0);
+    title(); window.scrollTo(0, view === 'parts' && last === 'issue' ? partsY : 0);
+  }
+  function goBack() {
+    if (view === 'issue' && from === 'parts') history.back();
+    else location.hash = view === 'issue' ? '/parts' : '/';
   }
 
   document.querySelectorAll('[data-go]').forEach(function (b) { b.addEventListener('click', function () { location.hash = '/' + b.dataset.go; }); });
-  $('back').addEventListener('click', function () { location.hash = '/'; });
+  $('back').addEventListener('click', goBack);
+  // a part: the picture enlarges, the rest of the card opens 领取
+  $('lPart').addEventListener('click', function (e) {
+    var z = e.target.closest('[data-zoom]');
+    if (z && partByCode[z.dataset.zoom]) { zoom(partByCode[z.dataset.zoom]); return; }
+    var card = e.target.closest('[data-part]'), p = card && partByCode[card.dataset.part];
+    if (p && !p.off) location.hash = '/issue/' + encodeURIComponent(p.code);
+  });
   document.querySelectorAll('#lang button').forEach(function (b) {
-    b.addEventListener('click', function () { lang = b.dataset.l; try { localStorage.setItem('vnh00-lang', lang); } catch (e) { /* ignore */ } paint(); if (view === 'move') moveFrame(); });
+    b.addEventListener('click', function () { lang = b.dataset.l; try { localStorage.setItem('vnh00-lang', lang); } catch (e) { /* ignore */ } paint(); if (view === 'move') moveFrame(); if (view === 'issue') issueFrame(); });
   });
   var timer;
   function typing(input, reset, draw) { input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { reset(); draw(); }, 100); }); }
